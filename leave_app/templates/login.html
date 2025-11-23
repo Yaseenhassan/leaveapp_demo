@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="max-width: 400px; margin: 100px auto;">
+    <h2>Login to Leave System</h2>
+    
+    {% if form.errors %}
+    <p style="color: red;">Invalid username or password.</p>
+    {% endif %}
+    
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="username">Username:</label>
+            <input type="text" name="username" required>
+        </div>
+        <div class="form-group">
+            <label for="password">Password:</label>
+            <input type="password" name="password" required>
+        </div>
+        <button type="submit">Login</button>
+    </form>
+    
+    <p style="margin-top: 20px;">
+        <strong>Demo Login:</strong><br>
+        Username: admin<br>
+        Password: (use what you created with createsuperuser)
+    </p>
+</div>
+{% endblock %}

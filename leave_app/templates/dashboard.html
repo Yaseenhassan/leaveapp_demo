@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header>
+    <div class="header-content">
+        <div class="header-left">
+            <h1>College Leave Management System</h1>
+            <div class="user-role">
+                {% if user_profile.is_hod %}[HOD - {{ user_profile.department.name }}]{% endif %}
+                {% if user_profile.is_principal %}[PRINCIPAL]{% endif %}
+                {% if user_profile.is_superintendent %}[SUPERINTENDENT]{% endif %}
+                {% if user_profile.is_teaching_admin %}[TEACHING STAFF ADMIN]{% endif %}
+                {% if user_profile.is_non_teaching_admin %}[NON-TEACHING STAFF ADMIN]{% endif %}
+            </div>
+        </div>
+        <div class="header-right">
+            <span class="welcome-msg">Welcome, {{ user.first_name|default:user.username }}</span>
+            {% if user.is_staff %}
+            <a href="/admin/" style="color: white; margin-left: 15px;">Admin Panel</a>
+            {% endif %}
+            <form method="post" action="{% url 'logout' %}" style="display: inline;">
+                {% csrf_token %}
+                <button type="submit" class="logout-btn" style="background: #e74c3c; border: none; color: white; padding: 8px 15px; border-radius: 4px; cursor: pointer;">🚪 Logout</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+{% if messages %}
+    {% for message in messages %}
+    <div class="success">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<!-- Pending Applications Count Box (for HOD, Principal, Superintendent, Admins) -->
+{% if user_profile.is_hod or user_profile.is_principal or user_profile.is_superintendent or user_profile.is_teaching_admin or user_profile.is_non_teaching_admin %}
+<div class="pending-count-section">
+    <h2>Pending Applications Overview</h2>
+    <div class="pending-cards">
+        {% if user_profile.is_hod %}
+        <div class="pending-card hod-pending">
+            <div class="pending-icon">📋</div>
+            <div class="pending-info">
+                <h3>Pending HOD Approvals</h3>
+                <p class="pending-count">{{ hod_pending_count|default:0 }}</p>
+                <span>Teaching staff applications awaiting your approval</span>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if user_profile.is_superintendent %}
+        <div class="pending-card superintendent-pending">
+            <div class="pending-icon">📋</div>
+            <div class="pending-info">
+                <h3>Pending Superintendent Approvals</h3>
+                <p class="pending-count">{{ superintendent_pending_count|default:0 }}</p>
+                <span>Non-teaching staff applications awaiting your approval</span>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if user_profile.is_principal %}
+        <div class="pending-card principal-pending">
+            <div class="pending-icon">👑</div>
+            <div class="pending-info">
+                <h3>Pending Principal Approvals</h3>
+                <p class="pending-count">{{ principal_pending_count|default:0 }}</p>
+                <span>Applications awaiting final approval</span>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if user_profile.is_teaching_admin %}
+        <div class="pending-card teaching-admin-pending">
+            <div class="pending-icon">👨‍🏫</div>
+            <div class="pending-info">
+                <h3>Total Pending Teaching</h3>
+                <p class="pending-count">{{ teaching_pending_count|default:0 }}</p>
+                <span>All pending teaching staff applications</span>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if user_profile.is_non_teaching_admin %}
+        <div class="pending-card non-teaching-admin-pending">
+            <div class="pending-icon">👨‍💼</div>
+            <div class="pending-info">
+                <h3>Total Pending Non-Teaching</h3>
+                <p class="pending-count">{{ non_teaching_pending_count|default:0 }}</p>
+                <span>All pending non-teaching staff applications</span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<div class="dashboard">
+    <!-- Leave Balance Summary (for regular staff without special roles) -->
+    {% if leave_balance and not user_profile.is_hod and not user_profile.is_principal and not user_profile.is_superintendent and not user_profile.is_teaching_admin and not user_profile.is_non_teaching_admin %}
+    <div class="balance-section">
+        <h2>Leave Balance Summary ({{ date.year }})</h2>
+        <div class="balance-cards">
+            <div class="balance-card total">
+                <h3>Total Leaves</h3>
+                <p>{{ leave_balance.total_leaves }} days</p>
+            </div>
+            <div class="balance-card taken">
+                <h3>Leaves Taken</h3>
+                <p>{{ leave_balance.leaves_taken }} days</p>
+            </div>
+            <div class="balance-card available">
+                <h3>Available Leaves</h3>
+                <p>{{ leave_balance.available_leaves }} days</p>
+            </div>
+            <div class="balance-card pending">
+                <h3>Pending Applications</h3>
+                <p>{{ pending_leaves.count }}</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Leave Application Form (for regular staff only) -->
+    {% if not user_profile.is_hod and not user_profile.is_principal and not user_profile.is_superintendent and not user_profile.is_teaching_admin and not user_profile.is_non_teaching_admin %}
+    <div class="form-section compact-form">
+        <h2>Apply for Leave</h2>
+        <form method="post" class="horizontal-form" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="leave_type">Leave Type</label>
+                    <select name="leave_type" required>
+                        <option value="">Select Type</option>
+                        <option value="sick">Sick Leave</option>
+                        <option value="casual">Casual Leave</option>
+                        <option value="vacation">Vacation Leave</option>
+                        <option value="personal">Personal Leave</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="session">Start Session</label>
+                    <select name="session" required>
+                        <option value="full_day">Full Day</option>
+                        <option value="forenoon">Forenoon Only (AM)</option>
+                        <option value="afternoon">Afternoon Only (PM)</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="start_date">Start Date</label>
+                    <input type="date" name="start_date" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="end_date">End Date</label>
+                    <input type="date" name="end_date" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="end_session">End Session</label>
+                    <select name="end_session" required>
+                        <option value="full_day">Full Day</option>
+                        <option value="forenoon">Forenoon Only (AM)</option>
+                        <option value="afternoon">Afternoon Only (PM)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="document">Attachment (Optional)</label>
+                    <input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+                    <small>Supported formats: PDF, JPG, PNG, DOC (Max 5MB)</small>
+                </div>
+            </div>
+            
+            <div class="form-group full-width">
+                <label for="reason">Reason for Leave</label>
+                <textarea name="reason" rows="2" placeholder="Please provide reason for leave..." required></textarea>
+            </div>
+            
+            <button type="submit" class="submit-btn">Submit Leave Application</button>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- Different Views Based on User Role -->
+    <div class="history-section">
+        {% if user_profile.is_hod %}
+            <!-- HOD View -->
+            <h2>Pending HOD Approvals ({{ pending_count|default:0 }})</h2>
+            {% for app in pending_approvals %}
+            <div class="leave-record pending_hod">
+                <strong>{{ app.get_leave_type_display }} - {{ app.teacher.get_full_name|default:app.teacher.username }}</strong><br>
+                Department: {{ app.teacher.userprofile.department.name }}<br>
+                Dates: {{ app.start_date }} ({{ app.get_session_display }}) to {{ app.end_date }} ({{ app.get_end_session_display }})<br>
+                Days: {{ app.calculate_leave_days }} days<br>
+                Reason: {{ app.reason }}<br>
+                {% if app.document %}
+                Attachment: <a href="{{ app.document.url }}" target="_blank">📎 {{ app.document_name }}</a><br>
+                {% endif %}
+                Applied on: {{ app.applied_date|date:"M d, Y" }}<br>
+                <div style="margin-top: 10px;">
+                    <a href="{% url 'approve_leave' app.id 'approve' %}" class="btn-approve">Approve</a>
+                    <a href="{% url 'approve_leave' app.id 'reject' %}" class="btn-reject">Reject</a>
+                </div>
+            </div>
+            {% empty %}
+            <p>No pending approvals.</p>
+            {% endfor %}
+
+        {% elif user_profile.is_superintendent %}
+            <!-- Superintendent View -->
+            <h2>Pending Superintendent Approvals ({{ pending_count|default:0 }})</h2>
+            {% for app in pending_approvals %}
+            <div class="leave-record pending_superintendent">
+                <strong>{{ app.get_leave_type_display }} - {{ app.teacher.get_full_name|default:app.teacher.username }}</strong><br>
+                Dates: {{ app.start_date }} ({{ app.get_session_display }}) to {{ app.end_date }} ({{ app.get_end_session_display }})<br>
+                Days: {{ app.calculate_leave_days }} days<br>
+                Reason: {{ app.reason }}<br>
+                {% if app.document %}
+                Attachment: <a href="{{ app.document.url }}" target="_blank">📎 {{ app.document_name }}</a><br>
+                {% endif %}
+                Applied on: {{ app.applied_date|date:"M d, Y" }}<br>
+                <div style="margin-top: 10px;">
+                    <a href="{% url 'approve_leave' app.id 'approve' %}" class="btn-approve">Approve</a>
+                    <a href="{% url 'approve_leave' app.id 'reject' %}" class="btn-reject">Reject</a>
+                </div>
+            </div>
+            {% empty %}
+            <p>No pending approvals.</p>
+            {% endfor %}
+
+        {% elif user_profile.is_principal %}
+            <!-- Principal View -->
+            <h2>Pending Principal Approvals ({{ total_pending|default:0 }})</h2>
+            {% for app in principal_pending %}
+            <div class="leave-record pending_principal">
+                <strong>{{ app.get_leave_type_display }} - {{ app.teacher.get_full_name|default:app.teacher.username }}</strong><br>
+                {% if app.teacher.userprofile.department %}
+                Department: {{ app.teacher.userprofile.department.name }}<br>
+                {% endif %}
+                Staff Type: {{ app.teacher.userprofile.get_user_type_display }}<br>
+                Dates: {{ app.start_date }} ({{ app.get_session_display }}) to {{ app.end_date }} ({{ app.get_end_session_display }})<br>
+                Days: {{ app.calculate_leave_days }} days<br>
+                Reason: {{ app.reason }}<br>
+                {% if app.document %}
+                Attachment: <a href="{{ app.document.url }}" target="_blank">📎 {{ app.document_name }}</a><br>
+                {% endif %}
+                {% if app.hod_approval_date %}
+                HOD Approved on: {{ app.hod_approval_date|date:"M d, Y" }}<br>
+                {% elif app.superintendent_approval_date %}
+                Superintendent Approved on: {{ app.superintendent_approval_date|date:"M d, Y" }}<br>
+                {% endif %}
+                <div style="margin-top: 10px;">
+                    <a href="{% url 'approve_leave' app.id 'approve' %}" class="btn-approve">Approve</a>
+                    <a href="{% url 'approve_leave' app.id 'reject' %}" class="btn-reject">Reject</a>
+                </div>
+            </div>
+            {% empty %}
+            <p>No pending principal approvals.</p>
+            {% endfor %}
+
+        {% elif user_profile.is_teaching_admin %}
+            <!-- Teaching Staff Admin View -->
+            <h2>All Teaching Staff Applications</h2>
+            {% for app in teaching_staff_applications %}
+            <div class="leave-record {{ app.status }}">
+                <strong>{{ app.get_leave_type_display }} - {{ app.teacher.get_full_name|default:app.teacher.username }}</strong><br>
+                Department: {{ app.teacher.userprofile.department.name }}<br>
+                Dates: {{ app.start_date }} ({{ app.get_session_display }}) to {{ app.end_date }} ({{ app.get_end_session_display }})<br>
+                Days: {{ app.calculate_leave_days }} days<br>
+                Reason: {{ app.reason }}<br>
+                {% if app.document %}
+                Attachment: <a href="{{ app.document.url }}" target="_blank">📎 {{ app.document_name }}</a><br>
+                {% endif %}
+                Status: {{ app.get_status_display }}<br>
+                {% if app.status == 'rejected' and app.rejected_by %}
+                <br><strong>Rejected by:</strong> {{ app.rejected_by.get_full_name|default:app.rejected_by.username }} on {{ app.rejected_date|date:"M d, Y" }}
+                {% if app.rejection_reason %}
+                <br><strong>Reason:</strong> {{ app.rejection_reason }}
+                {% endif %}
+                {% endif %}
+                <br>Applied on: {{ app.applied_date|date:"M d, Y" }}
+            </div>
+            {% empty %}
+            <p>No teaching staff applications.</p>
+            {% endfor %}
+
+        {% elif user_profile.is_non_teaching_admin %}
+            <!-- Non-Teaching Staff Admin View -->
+            <h2>All Non-Teaching Staff Applications</h2>
+            {% for app in non_teaching_staff_applications %}
+            <div class="leave-record {{ app.status }}">
+                <strong>{{ app.get_leave_type_display }} - {{ app.teacher.get_full_name|default:app.teacher.username }}</strong><br>
+                Dates: {{ app.start_date }} ({{ app.get_session_display }}) to {{ app.end_date }} ({{ app.get_end_session_display }})<br>
+                Days: {{ app.calculate_leave_days }} days<br>
+                Reason: {{ app.reason }}<br>
+                {% if app.document %}
+                Attachment: <a href="{{ app.document.url }}" target="_blank">📎 {{ app.document_name }}</a><br>
+                {% endif %}
+                Status: {{ app.get_status_display }}<br>
+                {% if app.status == 'rejected' and app.rejected_by %}
+                <br><strong>Rejected by:</strong> {{ app.rejected_by.get_full_name|default:app.rejected_by.username }} on {{ app.rejected_date|date:"M d, Y" }}
+                {% if app.rejection_reason %}
+                <br><strong>Reason:</strong> {{ app.rejection_reason }}
+                {% endif %}
+                {% endif %}
+                <br>Applied on: {{ app.applied_date|date:"M d, Y" }}
+            </div>
+            {% empty %}
+            <p>No non-teaching staff applications.</p>
+            {% endfor %}
+
+        {% else %}
+            <!-- Teacher/Staff View -->
+            <h2>My Leave History</h2>
+            {% if applications %}
+                {% for app in applications %}
+                <div class="leave-record {{ app.status }}">
+                    <strong>{{ app.get_leave_type_display }}</strong><br>
+                    Dates: {{ app.start_date }} ({{ app.get_session_display }}) to {{ app.end_date }} ({{ app.get_end_session_display }})<br>
+                    Days: {{ app.calculate_leave_days }} days<br>
+                    Reason: {{ app.reason }}<br>
+                    {% if app.document %}
+                    Attachment: <a href="{{ app.document.url }}" target="_blank">📎 {{ app.document_name }}</a><br>
+                    {% endif %}
+                    Status: 
+                    <span class="status">
+                        {{ app.get_status_display }}
+                        {% if app.status == 'pending_hod' %}(With HOD){% endif %}
+                        {% if app.status == 'pending_superintendent' %}(With Superintendent){% endif %}
+                        {% if app.status == 'pending_principal' %}(With Principal){% endif %}
+                    </span>
+                    {% if app.status == 'rejected' and app.rejected_by %}
+                    <br><strong>Rejected by:</strong> {{ app.rejected_by.get_full_name|default:app.rejected_by.username }} on {{ app.rejected_date|date:"M d, Y" }}
+                    {% if app.rejection_reason %}
+                    <br><strong>Reason:</strong> {{ app.rejection_reason }}
+                    {% endif %}
+                    {% endif %}
+                    <br>Applied on: {{ app.applied_date|date:"M d, Y" }}
+                </div>
+                {% endfor %}
+            {% else %}
+                <p>No leave applications found.</p>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

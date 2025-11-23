@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="max-width: 500px; margin: 100px auto; text-align: center;">
+    <h2>You have been logged out</h2>
+    <p>Thank you for using the Leave Management System.</p>
+    <a href="{% url 'login' %}" style="display: inline-block; background: #3498db; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px;">Login Again</a>
+</div>
+{% endblock %}

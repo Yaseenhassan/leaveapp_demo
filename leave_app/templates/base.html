@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>College Leave System</title>
+    <style>
+        body { font-family: Arial; margin: 0; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        
+        /* Header Styles */
+        header { background: #2c3e50; color: white; padding: 1rem; border-radius: 5px; margin-bottom: 2rem; }
+        .header-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .header-left h1 { margin: 0; font-size: 1.5rem; }
+        .user-role { font-size: 0.9rem; color: #ecf0f1; margin-top: 5px; }
+        .header-right { display: flex; align-items: center; gap: 15px; }
+        .welcome-msg { color: white; }
+        .logout-btn { background: #e74c3c; color: white; padding: 8px 15px; border-radius: 4px; text-decoration: none; transition: background 0.3s; }
+        .logout-btn:hover { background: #c0392b; text-decoration: none; color: white; }
+        
+        .dashboard { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        .form-section, .history-section { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background: #3498db; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #2980b9; }
+        .leave-record { border: 1px solid #ddd; padding: 1rem; margin-bottom: 1rem; border-radius: 4px; }
+        .pending { border-left: 4px solid #f39c12; }
+        .approved { border-left: 4px solid #27ae60; }
+        .rejected { border-left: 4px solid #e74c3c; }
+        .messages { margin: 10px 0; }
+        .success { background: #d4edda; color: #155724; padding: 10px; border-radius: 4px; }
+        a { color: #3498db; text-decoration: none;}
+        a:hover { text-decoration: underline;}
+        
+        /* Balance Section */
+        .balance-section { background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 2rem; }
+        .balance-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: 1rem; }
+        .balance-card { padding: 1rem; border-radius: 6px; text-align: center; color: white; }
+        .balance-card.total { background: #3498db; }
+        .balance-card.taken { background: #e74c3c; }
+        .balance-card.available { background: #27ae60; }
+        .balance-card.pending { background: #f39c12; }
+        .balance-card h3 { margin: 0 0 0.5rem 0; font-size: 0.9rem; }
+        .balance-card p { margin: 0; font-size: 1.5rem; font-weight: bold; }
+        
+        /* Leave Record Status Colors */
+        .leave-record.pending_hod { border-left: 4px solid #f39c12; }
+        .leave-record.pending_superintendent { border-left: 4px solid #f39c12; }
+        .leave-record.pending_principal { border-left: 4px solid #3498db; }
+        .leave-record.approved { border-left: 4px solid #27ae60; }
+        .leave-record.rejected { border-left: 4px solid #e74c3c; }
+        
+        /* Horizontal Form Styles */
+        .compact-form { max-width: 800px; margin: 0 auto; }
+        .horizontal-form { display: flex; flex-direction: column; gap: 1rem; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .form-group.full-width { grid-column: 1 / -1; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: bold; color: #2c3e50; }
+        .form-group input, .form-group select, .form-group textarea { 
+            width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; 
+            font-size: 14px; transition: border-color 0.3s; 
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none; border-color: #3498db; box-shadow: 0 0 5px rgba(52, 152, 219, 0.3);
+        }
+        .submit-btn { 
+            background: #27ae60; color: white; border: none; padding: 12px 30px; 
+            border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: bold; 
+            transition: background 0.3s; width: 100%; 
+        }
+        .submit-btn:hover { background: #219a52; }
+        
+        /* Approval Buttons */
+        .btn-approve { background: #27ae60; color: white; padding: 5px 15px; text-decoration: none; border-radius: 3px; margin-right: 10px; }
+        .btn-reject { background: #e74c3c; color: white; padding: 5px 15px; text-decoration: none; border-radius: 3px; }
+        .btn-approve:hover, .btn-reject:hover { text-decoration: none; color: white; }
+        
+        /* Make responsive */
+        @media (max-width: 768px) {
+            .form-row { grid-template-columns: 1fr; }
+            .compact-form { max-width: 100%; }
+            .header-content { flex-direction: column; gap: 10px; text-align: center; }
+            .balance-cards { grid-template-columns: repeat(2, 1fr); }
+            .dashboard { grid-template-columns: 1fr; }
+        }
+        
+        @media (max-width: 480px) {
+            .balance-cards { grid-template-columns: 1fr; }
+        }
+
+        /* Pending Count Section */
+.pending-count-section {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    margin-bottom: 2rem;
+}
+
+.pending-count-section h2 {
+    margin: 0 0 1rem 0;
+    color: #2c3e50;
+    font-size: 1.3rem;
+}
+
+.pending-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+}
+
+.pending-card {
+    display: flex;
+    align-items: center;
+    padding: 1.5rem;
+    border-radius: 8px;
+    color: white;
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.pending-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+
+.pending-icon {
+    font-size: 2rem;
+    margin-right: 1rem;
+}
+
+.pending-info h3 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1rem;
+}
+
+.pending-count {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: bold;
+}
+
+.pending-info span {
+    font-size: 0.8rem;
+    opacity: 0.9;
+}
+
+/* Card Colors */
+.hod-pending { background: linear-gradient(135deg, #f39c12, #e67e22); }
+.superintendent-pending { background: linear-gradient(135deg, #9b59b6, #8e44ad); }
+.principal-pending { background: linear-gradient(135deg, #3498db, #2980b9); }
+.teaching-admin-pending { background: linear-gradient(135deg, #27ae60, #219a52); }
+.non-teaching-admin-pending { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+
+/* Make responsive */
+@media (max-width: 768px) {
+    .pending-cards {
+        grid-template-columns: 1fr;
+    }
+    
+    .pending-card {
+        padding: 1rem;
+    }
+    
+    .pending-icon {
+        font-size: 1.5rem;
+    }
+    
+    .pending-count {
+        font-size: 1.5rem;
+    }
+}
+    </style>
+</head>
+<body>
+    <div class="container">
+        {% block content %}
+        {% endblock %}
+    </div>
+</body>
+</html>

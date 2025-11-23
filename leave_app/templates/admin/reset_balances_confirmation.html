@@ -1,0 +1,43 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+<div class="module">
+    <h2>🔄 Reset Leave Balances Confirmation</h2>
+    
+    <div style="background: #fff3cd; border: 1px solid #ffeaa7; padding: 20px; border-radius: 5px; margin: 20px 0;">
+        <h3 style="color: #856404; margin-top: 0;">
+            ⚠️ Important Action
+        </h3>
+        <p style="font-size: 16px; line-height: 1.5;">
+            You are about to reset leave balances for <strong>{{ staff_count }} staff members</strong> 
+            for the academic year <strong>{{ current_year }}</strong>.
+        </p>
+        <p style="font-size: 16px; line-height: 1.5;">
+            This will set everyone's leave balance to <strong>15 days</strong> and reset taken leaves to <strong>0 days</strong>.
+        </p>
+    </div>
+
+    <div style="background: #d4edda; border: 1px solid #c3e6cb; padding: 15px; border-radius: 5px; margin: 20px 0;">
+        <h4 style="color: #155724; margin-top: 0;">📊 What will happen:</h4>
+        <ul style="font-size: 14px;">
+            <li>All teaching and non-teaching staff will get 15 fresh leave days</li>
+            <li>Previous year's leave history is preserved (for reporting)</li>
+            <li>Current year's leave applications remain unchanged</li>
+            <li>This action cannot be undone automatically</li>
+        </ul>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <div style="margin-top: 30px;">
+            <input type="submit" value="✅ Yes, Reset All Balances" 
+                   style="background: #28a745; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px;">
+            <a href="../" 
+               style="background: #6c757d; color: white; padding: 10px 20px; border: none; border-radius: 4px; text-decoration: none; margin-left: 10px;">
+               ❌ Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}
